@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Évaluation - Intelligence Artificielle Générative</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            line-height: 1.6;
+        }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        header {
+            background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        header h1 { font-size: 2rem; margin-bottom: 8px; }
+        header p { opacity: 0.9; font-size: 1.05rem; }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid #e2e8f0;
+        }
+        .stat-card .number { font-size: 2rem; font-weight: bold; color: #2563eb; }
+        .stat-card .label { font-size: 0.85rem; color: #64748b; margin-top: 4px; }
+        .question-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border: 1px solid #e2e8f0;
+        }
+        .question-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .question-number {
+            background: #2563eb;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+        .question-meta { flex: 1; }
+        .question-category {
+            display: inline-block;
+            background: #dbeafe;
+            color: #1d4ed8;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .context-box {
+            background: #f1f5f9;
+            border-left: 4px solid #2563eb;
+            padding: 16px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 16px;
+            font-size: 0.95rem;
+            color: #475569;
+        }
+        .question-text { font-size: 1.05rem; font-weight: 600; margin-bottom: 12px; color: #1e293b; }
+        .note {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: #92400e;
+            margin-bottom: 16px;
+        }
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .option {
+            padding: 14px 18px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+        .option:hover { border-color: #2563eb; background: #eff6ff; }
+        .option input { margin-top: 3px; }
+        .option label { cursor: pointer; flex: 1; }
+        .option.selected { border-color: #2563eb; background: #eff6ff; }
+        .option.correct { border-color: #22c55e; background: #f0fdf4; }
+        .option.incorrect { border-color: #ef4444; background: #fef2f2; }
+        .answer-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+        .badge-correct { background: #dcfce7; color: #166534; }
+        .badge-incorrect { background: #fee2e2; color: #991b1b; }
+        .badge-answer { background: #dbeafe; color: #1e40af; }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 32px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary { background: #2563eb; color: white; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-success { background: #16a34a; color: white; }
+        .btn-success:hover { background: #15803d; }
+        .btn-outline { background: white; color: #475569; border: 2px solid #e2e8f0; }
+        .btn-outline:hover { border-color: #2563eb; color: #2563eb; }
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #e2e8f0;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2563eb, #3b82f6);
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+        .results-container { text-align: center; padding: 40px 20px; }
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 30px;
+            font-weight: bold;
+        }
+        .score-excellent { background: #dcfce7; color: #166534; }
+        .score-good { background: #dbeafe; color: #1e40af; }
+        .score-average { background: #fef3c7; color: #92400e; }
+        .score-poor { background: #fee2e2; color: #991b1b; }
+        .score-circle .percent { font-size: 2.5rem; }
+        .score-circle .label { font-size: 0.9rem; opacity: 0.8; }
+        .hidden { display: none !important; }
+        table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.85rem; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; font-weight: 600; color: #475569; }
+        tr:hover { background: #f8fafc; }
+        .matching-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .matching-left, .matching-right { display: flex; flex-direction: column; gap: 10px; }
+        .match-item {
+            padding: 12px;
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+        .order-list { display: flex; flex-direction: column; gap: 10px; }
+        .order-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+        }
+        .order-num {
+            width: 32px; height: 32px;
+            background: #2563eb; color: white;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 0.85rem;
+        }
+        select {
+            padding: 10px 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            background: white;
+            cursor: pointer;
+            width: 100%;
+        }
+        select:focus { outline: none; border-color: #2563eb; }
+        .dropdown-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .dropdown-row label { font-weight: 600; min-width: 160px; color: #475569; }
+        .nav-dots {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        .nav-dot {
+            width: 36px; height: 36px;
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+            background: white;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .nav-dot:hover { border-color: #2563eb; }
+        .nav-dot.current { background: #2563eb; color: white; border-color: #2563eb; }
+        .nav-dot.answered { background: #dcfce7; border-color: #22c55e; color: #166534; }
+        @media (max-width: 640px) {
+            .matching-grid { grid-template-columns: 1fr; }
+            header h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Évaluation - Intelligence Artificielle Générative</h1>
+        <p>24 questions pour évaluer vos connaissances en IA générative</p>
+    </header>
+
+    <div class="container">
+        <!-- Stats -->
+        <div class="stats">
+            <div class="stat-card"><div class="number">24</div><div class="label">Questions</div></div>
+            <div class="stat-card"><div class="number">8</div><div class="label">Catégories</div></div>
+            <div class="stat-card"><div class="number">6</div><div class="label">Types de questions</div></div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width: 0%"></div></div>
+
+        <!-- Navigation Dots -->
+        <div class="nav-dots" id="navDots"></div>
+
+        <!-- Quiz Container -->
+        <div id="quizContainer"></div>
+
+        <!-- Controls -->
+        <div class="controls" id="controls">
+            <button class="btn btn-outline" id="prevBtn" onclick="prevQuestion()">← Précédent</button>
+            <button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()">Suivant →</button>
+        </div>
+
+        <!-- Results -->
+        <div id="resultsContainer" class="hidden">
+            <div class="results-container">
+                <div class="score-circle" id="scoreCircle">
+                    <div class="percent" id="scorePercent">0%</div>
+                    <div class="label" id="scoreLabel">-</div>
+                </div>
+                <h2 id="resultsTitle">Résultats</h2>
+                <p id="resultsText" style="margin: 16px 0; color: #475569;"></p>
+                <button class="btn btn-success" onclick="restartQuiz()">🔄 Recommencer</button>
+            </div>
+            <div id="detailedResults"></div>
+        </div>
+    </div>
+
+    <script>
+// ============================================================
+// QUESTIONS DATA - Pointillés complétés
+// ============================================================
+const questions = [
+    {
+        id: 1, type: "matching", category: "Analyse de données",
+        context: "Un spécialiste des sciences sociales dispose d'un vaste ensemble de données sur le logement pour les maisons construites avant 2020. Chaque maison est située au centre-ville, en banlieue ou dans une zone urbaine.",
+        question: "Le chercheur en sciences sociales veut utiliser l'IA générative pour effectuer plusieurs tâches. Identifiez les en-têtes de table requis que vous pouvez utiliser pour vérifier le travail effectué par un outil d'IA. Associez chaque en-tête de tableau à l'invite où il doit être inclus pour que la sortie soit précise.",
+        note: "Vous recevrez un crédit partiel pour chaque bonne réponse.",
+        table: {
+            headers: ["ID", "Type d'emplacement", "Prix", "Chambres", "Salles de bain", "Surface", "Année de construction", "Type de quartier"],
+            rows: [
+                ["1", "Centre-ville", "750 000", "3", "2", "1 800", "1995", "Urbain"],
+                ["2", "Banlieue", "500 000", "3", "3", "2 500", "2005", "Suburban"],
+                ["3", "Centre-ville", "900 000", "4", "3", "2 500", "2010", "Urbain"],
+                ["4", "Urbain", "650 000", "3", "2", "2 000", "1980", "Urbain"],
+                ["5", "Banlieue", "550 000", "3", "2", "1 850", "1998", "Suburban"],
+                ["6", "Centre-ville", "800 000", "2", "2", "1 900", "2008", "Urbain"],
+                ["7", "Banlieue", "600 000", "3", "3", "2 200", "2015", "Suburban"],
+                ["8", "Urbain", "700 000", "3", "2", "1 950", "1950", "Urbain"],
+                ["9", "Centre-ville", "950 000", "4", "4", "2 600", "2012", "Urbain"],
+                ["10", "Banlieue", "520 000", "3", "2", "1700", "2002", "Suburban"],
+            ]
+        },
+        pairs: [
+            { left: "Année de construction, type de quartier", right: "Identifiez la propriété la plus récente dans chaque type de quartier" },
+            { left: "Type d'emplacement, prix, surface", right: "Trouvez le prix moyen par mètre carré pour chaque type d'emplacement" },
+            { left: "Chambres, salles de bains, surface en pieds carrés, emplacement", right: "Déterminez la corrélation entre la taille, le nombre de pièces et l'emplacement" },
+            { left: "Type d'emplacement, prix, chambres, année de construction", right: "Prévoyez le prix d'une maison de quatre chambres au centre-ville si elle a été construite en 2020" },
+        ],
+        correct: { "Année de construction, type de quartier": "Identifiez la propriété la plus récente dans chaque type de quartier", "Type d'emplacement, prix, surface": "Trouvez le prix moyen par mètre carré pour chaque type d'emplacement", "Chambres, salles de bains, surface en pieds carrés, emplacement": "Déterminez la corrélation entre la taille, le nombre de pièces et l'emplacement", "Type d'emplacement, prix, chambres, année de construction": "Prévoyez le prix d'une maison de quatre chambres au centre-ville si elle a été construite en 2020" }
+    },
+    {
+        id: 2, type: "truefalse", category: "Biais dans l'IA",
+        context: "",
+        question: "Pour chaque affirmation sur le biais dans l'IA, sélectionnez Vrai ou Faux.",
+        note: "Vous recevrez un crédit partiel pour chaque bonne sélection.",
+        options: [
+            { id: "2-1", text: "Un modèle de génération d'images d'IA entraîné sur des données biaisées peut générer des images biaisées.", correct: true },
+            { id: "2-2", text: "ChatGPT élimine de manière fiable les biais de ses réponses.", correct: false },
+            { id: "2-3", text: "Un humain devrait examiner le contenu généré par l'IA pour détecter les biais.", correct: true },
+        ]
+    },
+    {
+        id: 3, type: "single", category: "Implémentation IA",
+        question: "Vous envisagez de créer une instance d'IA de tutorat de ChatGPT (GPT). L'IA devra répondre aux questions des étudiants. Vous devez pouvoir modifier l'instance d'IA de tutorat afin d'affiner le type de comportement pour plusieurs sujets. Quelle est la manière la plus efficace et la plus précise d'implémenter cette IA planifiée ?",
+        options: [
+            { id: "3-a", text: "Par un modèle par défaut basé sur la transformation avec des instructions spécifiques pour chaque sujet.", correct: false },
+            { id: "3-b", text: "Par un modèle par défaut basé sur la diffusion avec des instructions spécifiques pour chaque sujet.", correct: false },
+            { id: "3-c", text: "Par un modèle personnalisé basé sur la diffusion avec des instructions spécifiques pour chaque sujet.", correct: false },
+            { id: "3-d", text: "Par un modèle personnalisé basé sur la transformation avec des instructions spécifiques pour chaque sujet.", correct: true },
+        ]
+    },
+    {
+        id: 4, type: "single", category: "Prompt engineering",
+        question: "Vous souhaitez utiliser l'IA générative pour transformer le nouveau manuel de l'employé en une présentation. Quelle invite est la plus susceptible de générer une présentation conçue pour encourager l'apprentissage ?",
+        options: [
+            { id: "4-a", text: "Créez un manuel de l'employé incorporant des images, des tableaux et des graphiques pertinents pour illustrer les points.", correct: false },
+            { id: "4-b", text: "Reformatez le nouveau manuel de l'employé pour créer une présentation à l'aide d'une disposition de diapositive cohérente.", correct: false },
+            { id: "4-c", text: "Créez une présentation qui transforme le contenu en un format attrayant et facile à comprendre.", correct: true },
+            { id: "4-d", text: "Créez une présentation à partir du nouveau manuel de l'employé axée sur les valeurs de l'entreprise.", correct: false },
+        ]
+    },
+    {
+        id: 5, type: "single", category: "Personnalisation IA",
+        question: "Vous devez créer une instance personnalisée de Microsoft Copilot pour accomplir une tâche spécifique. Comment cette personnalisation est-elle réalisée ?",
+        options: [
+            { id: "5-a", text: "Les chatbots personnalisés ne peuvent être produits que par les entreprises qui construisent le chatbot.", correct: false },
+            { id: "5-b", text: "Vous saisissez un ensemble d'instructions et d'informations dans le chatbot, le préparant ainsi à une tâche spécifique.", correct: true },
+            { id: "5-c", text: "L'ensemble du LLM doit être réentraîné pour la tâche spécifique.", correct: false },
+            { id: "5-d", text: "Vous écrivez un programme informatique qui guide le chatbot dans l'exécution de la tâche.", correct: false },
+        ]
+    },
+    {
+        id: 6, type: "yesno", category: "Transformation d'images",
+        context: "Vous utilisez l'IA pour générer une image d'une voiture. Vous souhaitez transformer cette image (par exemple l'inverser, la mettre en miroir, ou la faire pivoter).",
+        question: "Vous devez créer une autre invite qui transforme l'image comme vous le souhaitez. Pour chaque affirmation, sélectionnez Oui si vous devez utiliser l'invite ou Non si ce n'est pas le cas.",
+        note: "Vous recevrez un crédit partiel pour chaque bonne sélection.",
+        options: [
+            { id: "6-1", text: "Inversez l'image.", correct: true },
+            { id: "6-2", text: "Mettez-la en miroir horizontalement.", correct: true },
+            { id: "6-3", text: "Faites pivoter la voiture à 180 degrés.", correct: false },
+        ]
+    },
+    {
+        id: 7, type: "single", category: "Personnalisation IA",
+        question: "Vous devez créer une instance personnalisée de Microsoft Copilot pour accomplir une tâche spécifique. Comment cette personnalisation est-elle réalisée ?",
+        options: [
+            { id: "7-a", text: "Les chatbots personnalisés ne peuvent être produits que par les entreprises qui construisent le chatbot.", correct: false },
+            { id: "7-b", text: "Vous saisissez un ensemble d'instructions et d'informations dans le chatbot, le préparant ainsi à une tâche spécifique.", correct: true },
+            { id: "7-c", text: "L'ensemble du LLM doit être réentraîné pour la tâche spécifique.", correct: false },
+            { id: "7-d", text: "Vous écrivez un programme informatique qui guide le chatbot dans l'exécution de la tâche.", correct: false },
+        ]
+    },
+    {
+        id: 8, type: "truefalse", category: "Détection de biais",
+        context: "Vous lisez un résumé biaisé d'un projet de démolition de barrage près de la rivière Smith.",
+        question: "Pour chaque invite ci-dessous, sélectionnez Biaisé si l'invite est intrinsèquement biaisée ou Non biaisé s'il s'agit d'une demande équilibrée.",
+        note: "Vous recevrez un crédit partiel pour chaque sélection correcte.",
+        options: [
+            { id: "8-1", text: "Générez un résumé de 150 mots concernant les principales conclusions sur la démolition de barrages, en mettant en évidence l'impact le plus significatif sur les écosystèmes près de la rivière Smith.", correct: true },
+            { id: "8-2", text: "Créez un résumé sur les impacts de la démolition potentielle d'un barrage près de la rivière Smith et les recommandations sur la réhabilitation des écosystèmes telles que stipulées par la compagnie d'électricité.", correct: true },
+            { id: "8-3", text: "Générez un résumé des recommandations issues de recherches indépendantes de tiers sur la démolition de barrages, en mettant l'accent sur les perspectives d'action et les stratégies potentielles de mise en œuvre sur la rivière Smith.", correct: false },
+        ]
+    },
+    {
+        id: 9, type: "truefalse", category: "IA Générative",
+        question: "Pour chaque affirmation sur l'IA générative, sélectionnez Vrai ou Faux.",
+        note: "Vous recevrez un crédit partiel pour chaque sélection correcte.",
+        options: [
+            { id: "9-1", text: "L'IA générative fournit uniquement une liste de résultats basés sur des critères de recherche.", correct: false },
+            { id: "9-2", text: "L'IA générative utilise des réseaux neuronaux pour créer des sorties.", correct: true },
+            { id: "9-3", text: "L'IA générative crée du nouveau contenu comme du texte, des images et de l'audio.", correct: true },
+        ]
+    },
+    {
+        id: 10, type: "single", category: "Créativité IA",
+        question: "Vous souhaitez créer de nouvelles œuvres qui mélangent les styles de William Shakespeare et H.G. Wells. Vous avez accès au catalogue complet des œuvres des deux auteurs. Comment devez-vous créer un programme pour accomplir cela ?",
+        options: [
+            { id: "10-a", text: "Affiner (fine-tune) un agent existant basé sur la diffusion pour comprendre les méthodes poétiques utilisées par Shakespeare.", correct: false },
+            { id: "10-b", text: "Implémenter un réseau neuronal convolutif (CNN) pour classer Shakespeare et H.G. Wells et générer à partir de celui-ci.", correct: false },
+            { id: "10-c", text: "Créer un agent basé sur un modèle de transformeur (transformer) qui a accès aux œuvres de Shakespeare et H.G. Wells.", correct: true },
+            { id: "10-d", text: "Implémenter un programme déterministe utilisant l'IA basé sur le choix de fréquence des mots.", correct: false },
+        ]
+    },
+    {
+        id: 11, type: "ordering", category: "Entraînement LLM",
+        question: "Quel est le processus de base utilisé pour entraîner un LLM (Grand Modèle de Langage) ? Déplacez toutes les actions et placez-les dans le bon ordre.",
+        items: [
+            { id: "11-1", text: "Prétraiter et nettoyer le jeu de données", order: 1 },
+            { id: "11-2", text: "Formater les données pour l'entrée du modèle", order: 2 },
+            { id: "11-3", text: "Régler les hyperparamètres", order: 3 },
+        ]
+    },
+    {
+        id: 12, type: "truefalse", category: "Impact sociétal de l'IA",
+        context: "Votre classe discute de l'IA et de ses contributions au monde. Plus de la moitié de la classe croit que l'IA impacte positivement la société, tandis que les autres croient qu'elle a un impact négatif.",
+        question: "Pour chaque scénario ci-dessous, indiquez s'il représente un impact positif (Vrai) ou négatif (Faux) de l'IA sur la société.",
+        note: "Vous recevrez un crédit partiel pour chaque sélection correcte.",
+        options: [
+            { id: "12-1", text: "Sara et sa meilleure amie Jane ont eu un désaccord à l'école. Sara est rentrée à la maison et a utilisé l'IA pour en savoir plus sur le point de vue de Jane.", correct: true },
+            { id: "12-2", text: "Dans une course électorale, un candidat utilise un deep fake de son adversaire disant des choses que l'adversaire n'a pas dites.", correct: false },
+            { id: "12-3", text: "Sara utilise un outil d'IA générative pour consulter les sujets tendance afin de générer une liste d'idées possibles pour des articles de blog.", correct: true },
+            { id: "12-4", text: "Blue utilise l'IA pour en savoir plus sur la religion de Jane afin de mieux la comprendre.", correct: true },
+            { id: "12-5", text: "Tom utilise l'IA pour écrire un document de recherche sur un sujet qu'il ne connaît pas.", correct: false },
+        ]
+    },
+    {
+        id: 13, type: "yesno", category: "Analyse des risques",
+        context: "Vous travaillez pour une nouvelle entreprise financière. L'entreprise envisage de mettre en place un chatbot d'IA générative pour automatiser les demandes de support client. Le responsable a approuvé l'utilisation d'un chatbot d'IA générative et vous a demandé de préparer un rapport d'analyse des risques.",
+        question: "Pour chaque scénario ci-dessous, sélectionnez Oui si cela présente un risque dans un contexte financier et Non si ce n'est pas le cas.",
+        note: "Vous recevrez un crédit partiel pour chaque sélection correcte.",
+        options: [
+            { id: "13-1", text: "Le chatbot gère mal des données financières sensibles.", correct: true },
+            { id: "13-2", text: "Le chatbot gère mal des données personnelles sensibles.", correct: true },
+            { id: "13-3", text: "Le chatbot ne parvient pas à offrir un soutien émotionnel.", correct: false },
+        ]
+    },
+    {
+        id: 14, type: "truefalse", category: "Évaluation de prompts",
+        context: "Vous devez créer une vidéo d'évaluation de produit pour le nouveau robot de cuisine Healthy Eats que vous publierez sur la chaîne de votre plateforme de vidéos thématiques.",
+        question: "Pour chaque invite ci-dessous, sélectionnez Vrai si ce serait une invite efficace ou Faux si ce serait une invite inefficace.",
+        note: "Vous recevrez un crédit partiel pour chaque sélection correcte.",
+        options: [
+            { id: "14-1", text: "Créez une vidéo détaillée de 5 minutes sur le nouveau robot de cuisine Healthy Eats. La vidéo doit inclure une introduction, aborder la facilité d'utilisation et de nettoyage, et inclure une conclusion qui encourage les spectateurs à acheter l'appareil de cuisine.", correct: true },
+            { id: "14-2", text: "Créez une vidéo sur un nouveau robot de cuisine. Elle devrait discuter des utilisations potentielles et encourager un acheteur potentiel à acheter le robot.", correct: false },
+            { id: "14-3", text: "Créez une vidéo d'évaluation impartiale d'un robot de cuisine.", correct: false },
+        ]
+    },
+    {
+        id: 15, type: "matching", category: "Infractions légales",
+        question: "Déplacez chaque type d'infraction légale de la liste de gauche vers sa sortie générée par l'IA sur la droite. Vous pouvez utiliser chaque type d'infraction une fois, plus d'une fois, ou pas du tout.",
+        note: "Vous recevrez un crédit partiel pour chaque réponse correcte.",
+        pairs: [
+            { left: "Violation du droit d'auteur", right: "Une partition musicale identique à celle créée par un autre compositeur" },
+            { left: "Violation de marque de commerce", right: "Un logo identique à celui enregistré par la Winter Sports Corporation" },
+            { left: "Violation de brevet", right: "Des dessins détaillés et procédures pour une nouvelle caméra 3D qui sont très similaires à ceux créés par Camera Group Association" },
+        ],
+        correct: { "Violation du droit d'auteur": "Une partition musicale identique à celle créée par un autre compositeur", "Violation de marque de commerce": "Un logo identique à celui enregistré par la Winter Sports Corporation", "Violation de brevet": "Des dessins détaillés et procédures pour une nouvelle caméra 3D qui sont très similaires à ceux créés par Camera Group Association" }
+    },
+    {
+        id: 16, type: "multiple", category: "Lois et réglementations",
+        context: "Vous travaillez pour une grande entreprise multinationale et on vous demande de mener des recherches sur les lois spécifiques qui s'appliqueront à l'utilisation de l'IA dans les processus de recrutement.",
+        question: "Quels sont les trois types de lois qui seront pertinents dans vos recherches ? (Choisissez 3.)",
+        options: [
+            { id: "16-a", text: "Lois sur la protection des données", correct: true },
+            { id: "16-b", text: "Lois sur la propriété intellectuelle", correct: false },
+            { id: "16-c", text: "Lois sur les biens immobiliers", correct: false },
+            { id: "16-d", text: "Lois sur l'emploi", correct: true },
+            { id: "16-e", text: "Lois sur la discrimination", correct: true },
+        ]
+    },
+    {
+        id: 17, type: "matching", category: "Création d'images",
+        question: "Quel type de création ou de transformation d'image est visé par chacune des invites ? Associez chaque invite à son effet prévu.",
+        note: "Vous recevrez un crédit partiel pour chaque réponse correcte.",
+        pairs: [
+            { left: "Dessinez des images d'un loup passant un examen.", right: "Explorer une idée artistique" },
+            { left: "Transformez la photo jointe en une peinture dans le style de la Joconde de Léonard de Vinci.", right: "Transformer une image" },
+            { left: "Que contient la photo jointe ?", right: "Résumer le contexte d'une image" },
+            { left: "Créez un logo qui inclut un P majuscule orange avec un arrière-plan dégradé qui met l'accent sur le vert.", right: "Produire une image à des fins spécifiques" },
+        ],
+        correct: { "Dessinez des images d'un loup passant un examen.": "Explorer une idée artistique", "Transformez la photo jointe en une peinture dans le style de la Joconde de Léonard de Vinci.": "Transformer une image", "Que contient la photo jointe ?": "Résumer le contexte d'une image", "Créez un logo qui inclut un P majuscule orange avec un arrière-plan dégradé qui met l'accent sur le vert.": "Produire une image à des fins spécifiques" }
+    },
+    {
+        id: 18, type: "single", category: "Types d'IA",
+        question: "Vous disposez de données de température de 1850 à 2026 avec des valeurs manquantes et du bruit. Vous souhaitez estimer la température moyenne de la Terre en l'an 2200. Quelle approche peut être utilisée pour compléter le jeu de données et extrapoler les valeurs futures ?",
+        options: [
+            { id: "18-a", text: "IA de classification", correct: false },
+            { id: "18-b", text: "IA de diffusion", correct: false },
+            { id: "18-c", text: "IA par autoencodeur variationnel (VAE)", correct: false },
+            { id: "18-d", text: "IA prédictive", correct: true },
+        ]
+    },
+    {
+        id: 19, type: "multiple", category: "Limitations de l'IA",
+        question: "Vous utilisez plusieurs outils d'IA pour rassembler des informations sur les candidats à une élection à venir. Quelles sont deux limitations que vous pourriez rencontrer en utilisant des outils d'IA pour mener vos recherches ? (Choisissez 2.)",
+        options: [
+            { id: "19-a", text: "Vous remarquez que les informations sont données dans l'ordre chronologique.", correct: false },
+            { id: "19-b", text: "Vous remarquez que l'outil d'IA vous fournit une grande quantité d'informations sur chaque candidat.", correct: false },
+            { id: "19-c", text: "Vous remarquez que certaines informations semblent biaisées.", correct: true },
+            { id: "19-d", text: "Vous remarquez que les informations ne sont pas fiables.", correct: true },
+        ]
+    },
+    {
+        id: 20, type: "dropdown", category: "Construction de prompts",
+        context: "Vous souhaitez utiliser un outil d'IA pour générer un plan pour gravir le Kilimandjaro en Tanzanie, l'une des plus grandes montagnes d'Afrique. Vous avez très peu d'expérience en escalade et un petit budget. Seuls certains itinéraires vers le sommet du Kilimandjaro sont adaptés aux débutants. Les touristes qui grimpent le Kilimandjaro doivent être accompagnés d'un guide. La saison sèche est la période la plus sûre pour grimper le Kilimandjaro.",
+        question: "Construisez une invite d'IA efficace pour générer un itinéraire de voyage. Complétez chaque phrase en sélectionnant la bonne option.",
+        note: "Vous recevrez un crédit partiel pour chaque sélection correcte.",
+        dropdowns: [
+            { id: "20-1", label: "Je veux :", options: ["gravir le Kilimandjaro", "visiter la Tanzanie", "faire du trekking en Afrique"], correct: "gravir le Kilimandjaro" },
+            { id: "20-2", label: "Trouver :", options: ["le meilleur itinéraire pour débutants", "le sommet le plus rapide", "le guide le moins cher"], correct: "le meilleur itinéraire pour débutants" },
+            { id: "20-3", label: "Restreindre le voyage à :", options: ["des guides touristiques abordables qui travaillent pendant la saison sèche", "des hôtels de luxe près du Kilimandjaro", "des vols directs vers la Tanzanie"], correct: "des guides touristiques abordables qui travaillent pendant la saison sèche" },
+            { id: "20-4", label: "Sélectionner :", options: ["des guides touristiques abordables qui travaillent pendant la saison sèche", "des itinéraires pour experts seulement", "des équipements professionnels d'escalade"], correct: "des guides touristiques abordables qui travaillent pendant la saison sèche" },
+        ]
+    },
+    {
+        id: 21, type: "truefalse", category: "Biais dans l'IA",
+        question: "Pour chaque affirmation sur le biais dans l'IA, sélectionnez Vrai ou Faux.",
+        note: "Vous recevrez un crédit partiel pour chaque sélection correcte.",
+        options: [
+            { id: "21-1", text: "Un modèle de génération d'images par IA qui est entraîné sur des données biaisées pourrait produire des images biaisées.", correct: true },
+            { id: "21-2", text: "ChatGPT peut être configuré pour éliminer les biais.", correct: false },
+            { id: "21-3", text: "Un être humain devrait réviser le contenu généré par l'IA pour détecter les biais.", correct: true },
+        ]
+    },
+    {
+        id: 22, type: "matching", category: "Étapes du biais",
+        context: "CompanyPro développe des véhicules autonomes. Elle souhaite que les véhicules utilisent l'IA générative pour la navigation.",
+        question: "Vous devez faire correspondre chaque scénario de biais à l'étape où le biais a été introduit.",
+        pairs: [
+            { left: "Seules les images de panneaux d'arrêt et de feux de circulation sont tokenisées.", right: "Entraînement du modèle" },
+            { left: "Les véhicules sont testés dans une ville mais vendus partout.", right: "Déploiement" },
+            { left: "Les caméras et capteurs enregistrent de la vidéo et du son uniquement en journée.", right: "Collecte des données" },
+            { left: "Pendant la phase d'apprentissage, les piétons reçoivent une importance différente selon leur taille.", right: "Entraînement du modèle" },
+        ],
+        correct: { "Seules les images de panneaux d'arrêt et de feux de circulation sont tokenisées.": "Entraînement du modèle", "Les véhicules sont testés dans une ville mais vendus partout.": "Déploiement", "Les caméras et capteurs enregistrent de la vidéo et du son uniquement en journée.": "Collecte des données", "Pendant la phase d'apprentissage, les piétons reçoivent une importance différente selon leur taille.": "Entraînement du modèle" }
+    },
+    {
+        id: 23, type: "multiple", category: "Génération d'images",
+        context: "Vous devez créer une image de votre mascotte scolaire, les Bulldogs, pour le bulletin de l'école. Le bulletin de cette semaine traite du concert de la fanfare vendredi soir, et ils veulent que la mascotte représente un membre de la fanfare. Vous saisissez l'invite suivante dans Canva Magic Media : [bouledogue amical à l'école]. Vous recevez la sortie suivante : (Image de deux bouledogues assis)",
+        question: "Quelles sont les deux invites que vous devriez utiliser pour faire correspondre l'illustration du bouledogue aux exigences de l'image ? (Choisissez 2.)",
+        note: "Vous recevrez un crédit partiel pour chaque réponse correcte.",
+        options: [
+            { id: "23-a", text: "Illustrez le bouledogue amical jouant d'un instrument de musique, comme une trompette ou un saxophone, en uniforme de fanfare scolaire.", correct: true },
+            { id: "23-b", text: "Habillez le bouledogue amical en costume de chef d'orchestre, avec un chapeau et une baguette de chef d'orchestre.", correct: true },
+            { id: "23-c", text: "Montrez le bouledogue amical assis dans le public à côté d'un membre de la fanfare scolaire.", correct: false },
+            { id: "23-d", text: "Illustrez le bouledogue amical habillé en uniforme scolaire debout devant l'école.", correct: false },
+        ]
+    },
+    {
+        id: 24, type: "single", category: "Prompt engineering avancé",
+        context: "Vous utilisez un système d'IA pour générer du contenu pour un blog technologique sur la manière dont les dernières tendances en intelligence artificielle impactent une ou plusieurs industries.",
+        question: "Vous soumettez l'invite : 'Écrivez un bref aperçu des dernières tendances en intelligence artificielle.' La réponse initiale couvre l'apprentissage automatique, les soins de santé et les assistants d'IA. Sur la base de cette réponse, quelle invite devriez-vous saisir ensuite afin d'obtenir une réponse plus ciblée et détaillée ?",
+        options: [
+            { id: "24-a", text: "Résumez l'histoire de l'intelligence artificielle depuis ses débuts jusqu'à l'état actuel, en mettant en évidence les jalons et les figures clés.", correct: false },
+            { id: "24-b", text: "Fournissez des exemples détaillés de récentes percées dans les algorithmes d'apprentissage automatique et décrivez leurs impacts sur les industries automobile et financière.", correct: true },
+            { id: "24-c", text: "Prédisez les tendances futures en intelligence artificielle pour les dix prochaines années, en mettant l'accent sur les perturbations potentielles du marché et les nouvelles applications industrielles.", correct: false },
+            { id: "24-d", text: "Décrivez les spécifications techniques et les exigences matérielles pour les derniers assistants d'IA développés au cours de l'année écoulée.", correct: false },
+        ]
+    },
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let currentQuestion = 0;
+let answers = {};
+let showResults = false;
+
+// ============================================================
+// RENDER FUNCTIONS
+// ============================================================
+function renderNavDots() {
+    const container = document.getElementById('navDots');
+    container.innerHTML = questions.map((q, i) => {
+        const answered = answers[q.id] !== undefined;
+        const cls = i === currentQuestion ? 'current' : answered ? 'answered' : '';
+        return `<button class="nav-dot ${cls}" onclick="goToQuestion(${i})">${i + 1}</button>`;
+    }).join('');
+}
+
+function renderTable(table) {
+    let html = '<div style="overflow-x:auto;margin:16px 0;"><table>';
+    html += '<thead><tr>' + table.headers.map(h => `<th>${h}</th>`).join('') + '</tr></thead>';
+    html += '<tbody>' + table.rows.map(row => '<tr>' + row.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody>';
+    html += '</table></div>';
+    return html;
+}
+
+function renderQuestion() {
+    const q = questions[currentQuestion];
+    const container = document.getElementById('quizContainer');
+
+    let html = '<div class="question-card">';
+
+    // Header
+    html += `<div class="question-header">
+        <div class="question-number">${q.id}</div>
+        <div class="question-meta">
+            <span class="question-category">${q.category}</span>
+        </div>
+    </div>`;
+
+    // Context
+    if (q.context) {
+        html += `<div class="context-box">${q.context}</div>`;
+    }
+
+    // Question text
+    html += `<div class="question-text">${q.question}</div>`;
+
+    // Note
+    if (q.note) {
+        html += `<div class="note">${q.note}</div>`;
+    }
+
+    // Table
+    if (q.table) {
+        html += renderTable(q.table);
+    }
+
+    // Render based on type
+    switch (q.type) {
+        case 'single':
+            html += renderSingleChoice(q);
+            break;
+        case 'multiple':
+            html += renderMultipleChoice(q);
+            break;
+        case 'truefalse':
+            html += renderTrueFalse(q);
+            break;
+        case 'yesno':
+            html += renderYesNo(q);
+            break;
+        case 'matching':
+            html += renderMatching(q);
+            break;
+        case 'ordering':
+            html += renderOrdering(q);
+            break;
+        case 'dropdown':
+            html += renderDropdown(q);
+            break;
+    }
+
+    html += '</div>';
+    container.innerHTML = html;
+
+    // Update controls
+    document.getElementById('prevBtn').disabled = currentQuestion === 0;
+    const nextBtn = document.getElementById('nextBtn');
+    if (currentQuestion === questions.length - 1) {
+        nextBtn.textContent = 'Terminer ✓';
+        nextBtn.className = 'btn btn-success';
+        nextBtn.onclick = submitQuiz;
+    } else {
+        nextBtn.textContent = 'Suivant →';
+        nextBtn.className = 'btn btn-primary';
+        nextBtn.onclick = nextQuestion;
+    }
+
+    // Progress
+    document.getElementById('progressFill').style.width = ((currentQuestion + 1) / questions.length * 100) + '%';
+
+    renderNavDots();
+}
+
+function renderSingleChoice(q) {
+    const ans = answers[q.id];
+    return `<div class="options">
+        ${q.options.map(opt => {
+            const selected = ans === opt.id ? 'selected' : '';
+            return `<div class="option ${selected}" onclick="selectSingle(${q.id}, '${opt.id}')">
+                <input type="radio" name="q${q.id}" ${selected ? 'checked' : ''}>
+                <label>${opt.text}</label>
+            </div>`;
+        }).join('')}
+    </div>`;
+}
+
+function renderMultipleChoice(q) {
+    const ans = (answers[q.id] || []) ;
+    return `<div class="options">
+        ${q.options.map(opt => {
+            const selected = ans.includes(opt.id) ? 'selected' : '';
+            return `<div class="option ${selected}" onclick="toggleMultiple(${q.id}, '${opt.id}')">
+                <input type="checkbox" ${selected ? 'checked' : ''}>
+                <label>${opt.text}</label>
+            </div>`;
+        }).join('')}
+    </div>`;
+}
+
+function renderTrueFalse(q) {
+    const ans = (answers[q.id] || {});
+    return `<div class="options">
+        ${q.options.map(opt => {
+            const val = ans[opt.id];
+            return `<div style="padding:14px;border:2px solid #e2e8f0;border-radius:10px;margin-bottom:10px;">
+                <p style="margin-bottom:10px;font-weight:500;">${opt.text}</p>
+                <div style="display:flex;gap:8px;">
+                    <button class="btn ${val === true ? 'btn-primary' : 'btn-outline'}" style="padding:8px 16px;font-size:0.85rem;" onclick="setTrueFalse(${q.id}, '${opt.id}', true)">✓ Vrai</button>
+                    <button class="btn ${val === false ? 'btn-primary' : 'btn-outline'}" style="padding:8px 16px;font-size:0.85rem;" onclick="setTrueFalse(${q.id}, '${opt.id}', false)">✗ Faux</button>
+                </div>
+            </div>`;
+        }).join('')}
+    </div>`;
+}
+
+function renderYesNo(q) {
+    const ans = (answers[q.id] || {});
+    return `<div class="options">
+        ${q.options.map(opt => {
+            const val = ans[opt.id];
+            return `<div style="padding:14px;border:2px solid #e2e8f0;border-radius:10px;margin-bottom:10px;">
+                <p style="margin-bottom:10px;font-weight:500;">${opt.text}</p>
+                <div style="display:flex;gap:8px;">
+                    <button class="btn ${val === true ? 'btn-primary' : 'btn-outline'}" style="padding:8px 16px;font-size:0.85rem;" onclick="setYesNo(${q.id}, '${opt.id}', true)">✓ Oui</button>
+                    <button class="btn ${val === false ? 'btn-primary' : 'btn-outline'}" style="padding:8px 16px;font-size:0.85rem;" onclick="setYesNo(${q.id}, '${opt.id}', false)">✗ Non</button>
+                </div>
+            </div>`;
+        }).join('')}
+    </div>`;
+}
+
+function renderMatching(q) {
+    const ans = (answers[q.id] || {});
+    const rightItems = q.pairs.map(p => p.right);
+    return `<div class="matching-grid">
+        <div class="matching-left">
+            <h4 style="font-size:0.85rem;text-transform:uppercase;letter-spacing:0.5px;color:#64748b;margin-bottom:8px;">Éléments</h4>
+            ${q.pairs.map(p => `<div class="match-item">${p.left}</div>`).join('')}
+        </div>
+        <div class="matching-right">
+            <h4 style="font-size:0.85rem;text-transform:uppercase;letter-spacing:0.5px;color:#64748b;margin-bottom:8px;">Associations</h4>
+            ${q.pairs.map(p => {
+                const currentVal = ans[p.left] || '';
+                return `<div>
+                    <select onchange="setMatch(${q.id}, '${p.left.replace(/'/g, "\\'")}', this.value)">
+                        <option value="">Sélectionnez...</option>
+                        ${rightItems.map(r => `<option value="${r}" ${currentVal === r ? 'selected' : ''}>${r}</option>`).join('')}
+                    </select>
+                </div>`;
+            }).join('')}
+        </div>
+    </div>`;
+}
+
+function renderOrdering(q) {
+    const ans = (answers[q.id] || q.items.map(i => i.id));
+    return `<div class="order-list" id="orderList">
+        ${ans.map((itemId, idx) => {
+            const item = q.items.find(i => i.id === itemId);
+            return `<div class="order-item" data-id="${itemId}">
+                <div class="order-num">${idx + 1}</div>
+                <span style="flex:1;">${item.text}</span>
+                <div style="display:flex;gap:4px;">
+                    <button class="btn btn-outline" style="padding:6px 10px;font-size:0.75rem;" onclick="moveUp(${idx})" ${idx === 0 ? 'disabled' : ''}>↑</button>
+                    <button class="btn btn-outline" style="padding:6px 10px;font-size:0.75rem;" onclick="moveDown(${idx})" ${idx === ans.length - 1 ? 'disabled' : ''}>↓</button>
+                </div>
+            </div>`;
+        }).join('')}
+    </div>
+    <p style="font-size:0.85rem;color:#64748b;margin-top:12px;">💡 Utilisez les flèches pour réorganiser les éléments dans le bon ordre.</p>`;
+}
+
+function renderDropdown(q) {
+    const ans = (answers[q.id] || {});
+    return `<div style="background:#f8fafc;padding:20px;border-radius:10px;border:1px solid #e2e8f0;">
+        ${q.dropdowns.map(d => {
+            return `<div class="dropdown-row">
+                <label>${d.label}</label>
+                <select onchange="setDropdown(${q.id}, '${d.id}', this.value)" style="flex:1;min-width:200px;">
+                    <option value="">Sélectionnez une option...</option>
+                    ${d.options.map(o => `<option value="${o}" ${ans[d.id] === o ? 'selected' : ''}>${o}</option>`).join('')}
+                </select>
+            </div>`;
+        }).join('')}
+    </div>`;
+}
+
+// ============================================================
+// ANSWER HANDLERS
+// ============================================================
+function selectSingle(qid, optId) {
+    answers[qid] = optId;
+    renderQuestion();
+}
+
+function toggleMultiple(qid, optId) {
+    const current = answers[qid] || [];
+    if (current.includes(optId)) {
+        answers[qid] = current.filter(id => id !== optId);
+    } else {
+        answers[qid] = [...current, optId];
+    }
+    renderQuestion();
+}
+
+function setTrueFalse(qid, optId, value) {
+    const current = answers[qid] || {};
+    answers[qid] = { ...current, [optId]: value };
+    renderQuestion();
+}
+
+function setYesNo(qid, optId, value) {
+    const current = answers[qid] || {};
+    answers[qid] = { ...current, [optId]: value };
+    renderQuestion();
+}
+
+function setMatch(qid, left, right) {
+    const current = answers[qid] || {};
+    answers[qid] = { ...current, [left]: right };
+    renderQuestion();
+}
+
+function setDropdown(qid, slotId, value) {
+    const current = answers[qid] || {};
+    answers[qid] = { ...current, [slotId]: value };
+    renderQuestion();
+}
+
+function moveUp(idx) {
+    const q = questions[currentQuestion];
+    const items = answers[q.id] || q.items.map(i => i.id);
+    if (idx > 0) {
+        [items[idx], items[idx - 1]] = [items[idx - 1], items[idx]];
+        answers[q.id] = items;
+        renderQuestion();
+    }
+}
+
+function moveDown(idx) {
+    const q = questions[currentQuestion];
+    const items = answers[q.id] || q.items.map(i => i.id);
+    if (idx < items.length - 1) {
+        [items[idx], items[idx + 1]] = [items[idx + 1], items[idx]];
+        answers[q.id] = items;
+        renderQuestion();
+    }
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function nextQuestion() {
+    if (currentQuestion < questions.length - 1) {
+        currentQuestion++;
+        renderQuestion();
+    }
+}
+
+function prevQuestion() {
+    if (currentQuestion > 0) {
+        currentQuestion--;
+        renderQuestion();
+    }
+}
+
+function goToQuestion(idx) {
+    currentQuestion = idx;
+    renderQuestion();
+}
+
+// ============================================================
+// SUBMIT & RESULTS
+// ============================================================
+function submitQuiz() {
+    showResults = true;
+    let score = 0;
+    let maxScore = 0;
+
+    questions.forEach(q => {
+        const ans = answers[q.id];
+        if (ans === undefined) return;
+
+        switch (q.type) {
+            case 'single': {
+                maxScore += 1;
+                const correct = q.options.find(o => o.correct);
+                if (correct && ans === correct.id) score += 1;
+                break;
+            }
+            case 'multiple': {
+                const correctIds = q.options.filter(o => o.correct).map(o => o.id);
+                maxScore += correctIds.length;
+                const selected = Array.isArray(ans) ? ans : [];
+                selected.forEach(id => { if (correctIds.includes(id)) score += 1; });
+                break;
+            }
+            case 'truefalse':
+            case 'yesno': {
+                q.options.forEach(opt => {
+                    maxScore += 1;
+                    if (ans[opt.id] === opt.correct) score += 1;
+                });
+                break;
+            }
+            case 'matching': {
+                q.pairs.forEach(pair => {
+                    maxScore += 1;
+                    if (ans[pair.left] === pair.right) score += 1;
+                });
+                break;
+            }
+            case 'ordering': {
+                maxScore += 1;
+                let correct = true;
+                q.items.forEach(item => {
+                    const idx = ans.indexOf(item.id);
+                    if (idx !== item.order - 1) correct = false;
+                });
+                if (correct) score += 1;
+                break;
+            }
+            case 'dropdown': {
+                q.dropdowns.forEach(d => {
+                    maxScore += 1;
+                    if (ans[d.id] === d.correct) score += 1;
+                });
+                break;
+            }
+        }
+    });
+
+    const percentage = maxScore > 0 ? Math.round(score / maxScore * 100) : 0;
+
+    // Hide quiz
+    document.getElementById('quizContainer').classList.add('hidden');
+    document.getElementById('controls').classList.add('hidden');
+    document.getElementById('navDots').classList.add('hidden');
+    document.querySelector('.progress-bar').classList.add('hidden');
+    document.querySelector('.stats').classList.add('hidden');
+
+    // Show results
+    const resultsContainer = document.getElementById('resultsContainer');
+    resultsContainer.classList.remove('hidden');
+
+    const scoreCircle = document.getElementById('scoreCircle');
+    scoreCircle.className = 'score-circle ' + (percentage >= 80 ? 'score-excellent' : percentage >= 60 ? 'score-good' : percentage >= 40 ? 'score-average' : 'score-poor');
+    document.getElementById('scorePercent').textContent = percentage + '%';
+    document.getElementById('scoreLabel').textContent = percentage >= 80 ? 'Excellent' : percentage >= 60 ? 'Bon' : percentage >= 40 ? 'À améliorer' : 'À retravailler';
+
+    document.getElementById('resultsText').innerHTML = `
+        <strong>${score} / ${maxScore} points</strong> — 
+        ${percentage >= 80 ? 'Félicitations ! Vous maîtrisez très bien les concepts de l\'IA générative.' :
+          percentage >= 60 ? 'Bon travail ! Vous avez une bonne compréhension globale avec quelques points à consolider.' :
+          percentage >= 40 ? 'Vous avez les bases mais il reste du travail. Revisitez les concepts clés.' :
+          'Il est recommandé de revoir les fondamentaux de l\'IA générative.'}
+    `;
+
+    // Detailed review
+    renderDetailedResults();
+}
+
+function renderDetailedResults() {
+    const container = document.getElementById('detailedResults');
+    container.innerHTML = '<h2 style="text-align:center;margin:30px 0 20px;">Revue détaillée des réponses</h2>';
+
+    questions.forEach(q => {
+        const ans = answers[q.id];
+        let html = `<div class="question-card" style="margin-bottom:16px;">`;
+        html += `<div class="question-header"><div class="question-number">${q.id}</div><div class="question-meta"><span class="question-category">${q.category}</span></div></div>`;
+        html += `<p style="font-weight:600;margin-bottom:12px;">${q.question}</p>`;
+
+        if (q.type === 'single' || q.type === 'multiple') {
+            q.options.forEach(opt => {
+                const isCorrect = opt.correct;
+                const isSelected = q.type === 'single' ? ans === opt.id : (ans || []).includes(opt.id);
+                const cls = isCorrect ? 'correct' : (isSelected && !isCorrect) ? 'incorrect' : '';
+                const badge = isCorrect ? '<span class="answer-badge badge-correct">✓ Réponse correcte</span>' : '';
+                html += `<div class="option ${cls}" style="margin-bottom:8px;"><label>${opt.text} ${badge}</label></div>`;
+            });
+        }
+
+        if (q.type === 'truefalse' || q.type === 'yesno') {
+            q.options.forEach(opt => {
+                const userAns = ans ? ans[opt.id] : undefined;
+                const isCorrect = userAns === opt.correct;
+                html += `<div style="padding:10px;border:1px solid ${isCorrect ? '#22c55e' : '#ef4444'};border-radius:8px;margin-bottom:8px;background:${isCorrect ? '#f0fdf4' : '#fef2f2'};">`;
+                html += `<p>${opt.text}</p>`;
+                html += `<p style="font-size:0.85rem;margin-top:6px;">Votre réponse: <strong>${userAns === true ? (q.type === 'truefalse' ? 'Vrai' : 'Oui') : userAns === false ? (q.type === 'truefalse' ? 'Faux' : 'Non') : 'Non répondu'}</strong>`;
+                html += ` | Correct: <strong>${opt.correct ? (q.type === 'truefalse' ? 'Vrai' : 'Oui') : (q.type === 'truefalse' ? 'Faux' : 'Non')}</strong></p>`;
+                html += `</div>`;
+            });
+        }
+
+        if (q.type === 'matching') {
+            q.pairs.forEach(pair => {
+                const userMatch = ans ? ans[pair.left] : undefined;
+                const isCorrect = userMatch === pair.right;
+                html += `<div style="padding:10px;border:1px solid ${isCorrect ? '#22c55e' : '#ef4444'};border-radius:8px;margin-bottom:8px;background:${isCorrect ? '#f0fdf4' : '#fef2f2'};">`;
+                html += `<p><strong>${pair.left}</strong></p>`;
+                html += `<p style="font-size:0.85rem;">Votre association: ${userMatch || 'Non répondu'} | Correct: ${pair.right}</p>`;
+                html += `</div>`;
+            });
+        }
+
+        if (q.type === 'ordering') {
+            const userOrder = ans || q.items.map(i => i.id);
+            let allCorrect = true;
+            html += '<div class="order-list">';
+            userOrder.forEach((itemId, idx) => {
+                const item = q.items.find(i => i.id === itemId);
+                const isCorrect = item.order === idx + 1;
+                if (!isCorrect) allCorrect = false;
+                html += `<div class="order-item" style="border-color:${isCorrect ? '#22c55e' : '#ef4444'};background:${isCorrect ? '#f0fdf4' : '#fef2f2'};">
+                    <div class="order-num">${idx + 1}</div>
+                    <span>${item.text}</span>
+                    <span style="font-size:0.8rem;color:#64748b;">(Position correcte: ${item.order})</span>
+                </div>`;
+            });
+            html += '</div>';
+        }
+
+        if (q.type === 'dropdown') {
+            q.dropdowns.forEach(d => {
+                const userVal = ans ? ans[d.id] : undefined;
+                const isCorrect = userVal === d.correct;
+                html += `<div style="padding:10px;border:1px solid ${isCorrect ? '#22c55e' : '#ef4444'};border-radius:8px;margin-bottom:8px;background:${isCorrect ? '#f0fdf4' : '#fef2f2'};">`;
+                html += `<p><strong>${d.label}</strong></p>`;
+                html += `<p style="font-size:0.85rem;">Votre choix: ${userVal || 'Non répondu'} | Correct: ${d.correct}</p>`;
+                html += `</div>`;
+            });
+        }
+
+        html += '</div>';
+        container.innerHTML += html;
+    });
+}
+
+function restartQuiz() {
+    currentQuestion = 0;
+    answers = {};
+    showResults = false;
+
+    document.getElementById('quizContainer').classList.remove('hidden');
+    document.getElementById('controls').classList.remove('hidden');
+    document.getElementById('navDots').classList.remove('hidden');
+    document.querySelector('.progress-bar').classList.remove('hidden');
+    document.querySelector('.stats').classList.remove('hidden');
+    document.getElementById('resultsContainer').classList.add('hidden');
+
+    renderQuestion();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderQuestion();
+    </script>
+</body>
+</html>
